@@ -12,6 +12,7 @@ import {
 import { eq } from "drizzle-orm";
 import { parseFormData, parseParams } from "~/lib/validation";
 import { formatPrice } from "~/lib/utils";
+import { sendEmail } from "~/lib/mailer.server";
 import {
   RefundRequestError,
   requireRefundEligibility,
@@ -33,10 +34,7 @@ function getCourseBySlug(slug: string) {
   return db.select().from(courses).where(eq(courses.slug, slug)).get();
 }
 
-/**
- * The confirmation the Student gets in their inbox. There is no mail
- * transport wired up yet, so the built message goes to the server log.
- */
+/** The confirmation email the Student gets in their inbox. */
 function buildRefundRequestEmail(input: {
   studentName: string;
   studentEmail: string;
@@ -116,9 +114,7 @@ export async function action({ params, request }: Route.ActionArgs) {
     amount: offer.amount,
   });
 
-  console.log(
-    `[email] to=${email.to} subject=${email.subject}\n${email.body}`
-  );
+  await sendEmail(email);
 
   return redirect("/settings");
 }
