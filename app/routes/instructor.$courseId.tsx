@@ -17,13 +17,16 @@ import {
   users,
   modules,
   lessons,
-  enrollments,
   lessonProgress,
   LessonProgressStatus,
   quizzes,
   quizAttempts,
 } from "~/db/schema";
 import { eq, and, or, sql, desc, gt, gte } from "drizzle-orm";
+import {
+  getActiveCourseRoster,
+  getActiveEnrollmentCountForCourse,
+} from "~/lib/enrollments.server";
 import { formatDuration, formatPrice } from "~/lib/utils";
 import { MonacoMarkdownEditor } from "~/components/monaco-markdown-editor";
 import { Card, CardContent, CardHeader } from "~/components/ui/card";
@@ -356,29 +359,6 @@ function moveLessonToModule(
     .get();
 }
 
-function getEnrollmentCountForCourse(courseId: number) {
-  const result = db
-    .select({ count: sql<number>`count(*)` })
-    .from(enrollments)
-    .where(eq(enrollments.courseId, courseId))
-    .get();
-
-  return result?.count ?? 0;
-}
-
-function getCourseEnrolledStudents(courseId: number) {
-  return db
-    .select({
-      enrollmentId: enrollments.id,
-      userId: enrollments.userId,
-      enrolledAt: enrollments.enrolledAt,
-      completedAt: enrollments.completedAt,
-    })
-    .from(enrollments)
-    .where(eq(enrollments.courseId, courseId))
-    .all();
-}
-
 function getCourseLessonIds(courseId: number): number[] {
   const courseModules = db
     .select({ id: modules.id })
@@ -586,10 +566,10 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   }
 
   const lessonCount = getLessonCountForCourse(courseId);
-  const enrollmentCount = getEnrollmentCountForCourse(courseId);
+  const enrollmentCount = getActiveEnrollmentCountForCourse(courseId);
 
   // Student roster data
-  const enrolledStudents = getCourseEnrolledStudents(courseId);
+  const enrolledStudents = getActiveCourseRoster(courseId);
 
   // Gather all lessons from the course modules and find which have quizzes
   const allCourseLessons = course.modules.flatMap((mod) => mod.lessons);
@@ -612,7 +592,6 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   }
 
   const students = enrolledStudents.map((enrollment) => {
-    const studentUser = getUserById(enrollment.userId);
     const progress = calculateProgress(enrollment.userId, courseId, false);
 
     const quizScores = lessonQuizzes.map((lq) => {
@@ -628,8 +607,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 
     return {
       userId: enrollment.userId,
-      name: studentUser?.name ?? "Unknown",
-      email: studentUser?.email ?? "",
+      name: enrollment.userName,
+      email: enrollment.userEmail,
       enrolledAt: enrollment.enrolledAt,
       completedAt: enrollment.completedAt,
       progress,

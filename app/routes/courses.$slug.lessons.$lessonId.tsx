@@ -821,7 +821,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       };
     }
 
-    if (currentUserId) {
+    if (currentUserId && enrolled) {
       const best = getBestAttempt(currentUserId, quizRecord.id);
       if (best) {
         bestAttempt = { score: best.score, passed: best.passed };
@@ -945,11 +945,13 @@ export async function action({ params, request }: Route.ActionArgs) {
   }
 
   if (intent === "mark-complete") {
+    await requireContentAccess(request, course.id);
     markLessonComplete(currentUserId, lessonId);
     return { success: true };
   }
 
   if (intent === "submit-quiz") {
+    await requireContentAccess(request, course.id);
     const quizId = Number(formData.get("quizId"));
     if (isNaN(quizId)) {
       throw data("Invalid quiz ID", { status: 400 });

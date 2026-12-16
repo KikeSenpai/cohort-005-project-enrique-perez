@@ -19,6 +19,7 @@ import {
   LessonProgressStatus,
 } from "~/db/schema";
 import { eq, and, or, sql, desc } from "drizzle-orm";
+import { getActiveCourseRoster } from "~/lib/enrollments.server";
 
 function getUserById(id: number) {
   return db.select().from(users).where(eq(users.id, id)).get();
@@ -26,19 +27,6 @@ function getUserById(id: number) {
 
 function getCourseById(id: number) {
   return db.select().from(courses).where(eq(courses.id, id)).get();
-}
-
-function getCourseEnrolledStudents(courseId: number) {
-  return db
-    .select({
-      enrollmentId: enrollments.id,
-      userId: enrollments.userId,
-      enrolledAt: enrollments.enrolledAt,
-      completedAt: enrollments.completedAt,
-    })
-    .from(enrollments)
-    .where(eq(enrollments.courseId, courseId))
-    .all();
 }
 
 function getQuizByLessonId(lessonId: number) {
@@ -183,7 +171,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   }
 
   // Get all enrolled students
-  const enrolledStudents = getCourseEnrolledStudents(courseId);
+  const enrolledStudents = getActiveCourseRoster(courseId);
 
   // Get all lessons with quizzes for this course
   const courseModules = db
@@ -224,7 +212,6 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 
   // Build student data with progress and quiz scores
   const students = enrolledStudents.map((enrollment) => {
-    const studentUser = getUserById(enrollment.userId);
     const progress = calculateProgress(enrollment.userId, courseId, false);
 
     // Get best quiz attempt for each quiz in this course
@@ -241,8 +228,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
 
     return {
       userId: enrollment.userId,
-      name: studentUser?.name ?? "Unknown",
-      email: studentUser?.email ?? "",
+      name: enrollment.userName,
+      email: enrollment.userEmail,
       enrolledAt: enrollment.enrolledAt,
       completedAt: enrollment.completedAt,
       progress,

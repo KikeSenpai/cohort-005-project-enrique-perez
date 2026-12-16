@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   GraduationCap,
   MessageSquare,
+  RotateCcw,
   Shield,
   Tag,
   Users,
@@ -96,6 +97,12 @@ const navItems: NavItem[] = [
     label: "Categories",
     to: "/admin/categories",
     icon: <Tag className="size-4" />,
+    roles: [UserRole.Admin],
+  },
+  {
+    label: "Refund Requests",
+    to: "/admin/refund-requests",
+    icon: <RotateCcw className="size-4" />,
     roles: [UserRole.Admin],
   },
 ];
