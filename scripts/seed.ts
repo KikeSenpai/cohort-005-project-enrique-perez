@@ -10,6 +10,7 @@ import {
   UserRole,
   CourseStatus,
   LessonProgressStatus,
+  RefundRequestStatus,
   QuestionType,
   TeamMemberRole,
 } from "../app/db/schema";
@@ -2723,13 +2724,12 @@ This course is still in draft while the cluster examples are rewritten against t
     []
   );
 
-  // ─── Liam's Purchase ───
-  // One Learner part-way through a recent purchase, with no Refund Request, so
-  // the course page offers "Request a refund". The dates count back from
+  // ─── Liam's Refund Request ───
+  // One Learner with an Open Refund Request. The dates count back from
   // today, so the fourteen-day Refund Window is still open whenever you seed.
 
   const liam = studentByEmail("liam@example.com");
-  db
+  const liamPurchase = db
     .insert(schema.purchases)
     .values({
       userId: liam.id,
@@ -2738,7 +2738,8 @@ This course is still in draft while the cluster examples are rewritten against t
       country: null,
       createdAt: daysAgo(9),
     })
-    .run();
+    .returning()
+    .get();
   db.insert(schema.enrollments)
     .values({
       userId: liam.id,
@@ -2771,6 +2772,16 @@ This course is still in draft while the cluster examples are rewritten against t
       updatedAt: daysAgo(6),
     })
     .run();
+  db.insert(schema.refundRequests)
+    .values({
+      purchaseId: liamPurchase.id,
+      status: RefundRequestStatus.Open,
+      reason: "Bought the wrong one, I meant the advanced course.",
+      requestedAt: daysAgo(4),
+    })
+    .run();
+
+  console.log("Created Liam's Open Refund Request.");
 
   // ─── Flush watch events ───
   // Batched: the heartbeat makes these by far the largest table, and one
