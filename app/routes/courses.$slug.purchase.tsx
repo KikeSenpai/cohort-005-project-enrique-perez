@@ -20,7 +20,7 @@ import {
 } from "~/db/schema";
 import { eq, and, or, sql } from "drizzle-orm";
 import {
-  enrollLearner,
+  enrollStudent,
   getActiveEnrollmentCountForCourse,
   isUserActivelyEnrolled,
 } from "~/lib/enrollments.server";
@@ -313,7 +313,7 @@ export async function action({ params, request }: Route.ActionArgs) {
       throw redirect(`/courses/${slug}`);
     }
     createPurchase(currentUserId, course.id, pppPrice, country);
-    enrollLearner(currentUserId, course.id);
+    enrollStudent(currentUserId, course.id);
     throw redirect(`/courses/${slug}/welcome`);
   }
 

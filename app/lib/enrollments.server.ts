@@ -54,7 +54,7 @@ export function getActiveEnrollmentCountForCourse(
   return result?.count ?? 0;
 }
 
-export function enrollLearner(
+export function enrollStudent(
   userId: number,
   courseId: number,
   database: AppDb = db
@@ -183,7 +183,7 @@ export function getActiveCourseQuizPassRates(
   const stats = database
     .select({
       quizId: bestAttempts.quizId,
-      learnerCount: count(),
+      studentCount: count(),
       passedCount: sql<number>`sum(${bestAttempts.passed})`,
       averageBestScore: sql<number>`avg(${bestAttempts.bestScore})`,
     })
@@ -195,7 +195,7 @@ export function getActiveCourseQuizPassRates(
 
   return quizRows.map((quiz) => {
     const row = statsByQuiz.get(quiz.quizId);
-    const learnerCount = row?.learnerCount ?? 0;
+    const studentCount = row?.studentCount ?? 0;
     const passedCount = Number(row?.passedCount ?? 0);
 
     return {
@@ -204,14 +204,14 @@ export function getActiveCourseQuizPassRates(
       moduleTitle: quiz.moduleTitle,
       lessonTitle: quiz.lessonTitle,
       passingScorePercent: Math.round(quiz.passingScore * 100),
-      learnerCount,
+      studentCount,
       passedCount,
       passRatePercent:
-        learnerCount === 0
+        studentCount === 0
           ? null
-          : Math.round((passedCount / learnerCount) * 100),
+          : Math.round((passedCount / studentCount) * 100),
       averageBestScorePercent:
-        learnerCount === 0
+        studentCount === 0
           ? null
           : Math.round(Number(row?.averageBestScore ?? 0) * 100),
     };

@@ -13,7 +13,7 @@ import {
 } from "~/db/schema";
 import { approveRefundRequest } from "./refund-requests.server";
 import {
-  enrollLearner,
+  enrollStudent,
   getActiveCourseQuizPassRates,
   getActiveCourseRoster,
   getActiveEnrollmentCountForCourse,
@@ -31,7 +31,7 @@ function createTestDb() {
   return testDb;
 }
 
-function seedCourseWithLearner(testDb: ReturnType<typeof createTestDb>) {
+function seedCourseWithStudent(testDb: ReturnType<typeof createTestDb>) {
   const admin = testDb
     .insert(schema.users)
     .values({ name: "Admin", email: "admin@example.com", role: UserRole.Admin })
@@ -147,7 +147,7 @@ function seedCourseWithLearner(testDb: ReturnType<typeof createTestDb>) {
 describe("enrollments.server", () => {
   it("hides refunded courses from active enrollment checks, counts, and sidebar recent courses", () => {
     const testDb = createTestDb();
-    const { admin, liam, course, refundRequest } = seedCourseWithLearner(testDb);
+    const { admin, liam, course, refundRequest } = seedCourseWithStudent(testDb);
 
     expect(isUserActivelyEnrolled(liam.id, course.id, testDb)).toBe(true);
     expect(getActiveEnrollmentCountForCourse(course.id, testDb)).toBe(2);
@@ -165,14 +165,14 @@ describe("enrollments.server", () => {
 
   it("allows re-enrollment with a new active row while preserving history and resuming progress", () => {
     const testDb = createTestDb();
-    const { admin, liam, course, refundRequest } = seedCourseWithLearner(testDb);
+    const { admin, liam, course, refundRequest } = seedCourseWithStudent(testDb);
 
     approveRefundRequest(
       { refundRequestId: refundRequest.id, reviewerId: admin.id },
       testDb
     );
 
-    const newEnrollment = enrollLearner(liam.id, course.id, testDb);
+    const newEnrollment = enrollStudent(liam.id, course.id, testDb);
     expect(newEnrollment.revokedAt).toBeNull();
     expect(isUserActivelyEnrolled(liam.id, course.id, testDb)).toBe(true);
     expect(getRecentlyProgressedCourses(liam.id, 3, testDb)).toHaveLength(1);
@@ -192,13 +192,13 @@ describe("enrollments.server", () => {
     expect(allEnrollments.filter((e) => e.revokedAt === null)).toHaveLength(1);
   });
 
-  it("excludes refunded Learners from instructor roster and quiz pass-rate analytics", () => {
+  it("excludes refunded Students from instructor roster and quiz pass-rate analytics", () => {
     const testDb = createTestDb();
-    const { admin, alice, course, refundRequest } = seedCourseWithLearner(testDb);
+    const { admin, alice, course, refundRequest } = seedCourseWithStudent(testDb);
 
     expect(getActiveCourseRoster(course.id, testDb)).toHaveLength(2);
     expect(getActiveCourseQuizPassRates(course.id, null, testDb)[0]).toMatchObject({
-      learnerCount: 2,
+      studentCount: 2,
       passedCount: 1,
       passRatePercent: 50,
     });
@@ -213,7 +213,7 @@ describe("enrollments.server", () => {
     expect(roster[0]?.userId).toBe(alice.id);
 
     expect(getActiveCourseQuizPassRates(course.id, null, testDb)[0]).toMatchObject({
-      learnerCount: 1,
+      studentCount: 1,
       passedCount: 1,
       passRatePercent: 100,
       averageBestScorePercent: 100,

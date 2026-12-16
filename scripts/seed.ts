@@ -2725,7 +2725,7 @@ This course is still in draft while the cluster examples are rewritten against t
   );
 
   // ─── Liam's Refund Request ───
-  // One Learner with an Open Refund Request. The dates count back from
+  // One Student with an Open Refund Request. The dates count back from
   // today, so the fourteen-day Refund Window is still open whenever you seed.
 
   const liam = studentByEmail("liam@example.com");

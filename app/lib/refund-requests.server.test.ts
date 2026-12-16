@@ -19,7 +19,7 @@ import {
   listRefundRequests,
   RefundRequestError,
 } from "./refund-requests.server";
-import { enrollLearner } from "./enrollments.server";
+import { enrollStudent } from "./enrollments.server";
 
 const migrationsFolder = path.resolve(process.cwd(), "drizzle");
 
@@ -52,10 +52,10 @@ function seedRefundScenario(testDb: ReturnType<typeof createTestDb>) {
     .returning()
     .get();
 
-  const learner = testDb
+  const student = testDb
     .insert(schema.users)
     .values({
-      name: "Liam Learner",
+      name: "Liam Student",
       email: "liam@example.com",
       role: UserRole.Student,
     })
@@ -121,7 +121,7 @@ function seedRefundScenario(testDb: ReturnType<typeof createTestDb>) {
   const purchase = testDb
     .insert(schema.purchases)
     .values({
-      userId: learner.id,
+      userId: student.id,
       courseId: course.id,
       amountPaid: 5900,
       country: "BR",
@@ -131,14 +131,14 @@ function seedRefundScenario(testDb: ReturnType<typeof createTestDb>) {
 
   const enrollment = testDb
     .insert(schema.enrollments)
-    .values({ userId: learner.id, courseId: course.id })
+    .values({ userId: student.id, courseId: course.id })
     .returning()
     .get();
 
   testDb
     .insert(schema.lessonProgress)
     .values({
-      userId: learner.id,
+      userId: student.id,
       lessonId: lesson.id,
       status: LessonProgressStatus.Completed,
       completedAt: "2026-12-10T00:00:00.000Z",
@@ -147,7 +147,7 @@ function seedRefundScenario(testDb: ReturnType<typeof createTestDb>) {
 
   const attempt = testDb
     .insert(schema.quizAttempts)
-    .values({ userId: learner.id, quizId: quiz.id, score: 1, passed: true })
+    .values({ userId: student.id, quizId: quiz.id, score: 1, passed: true })
     .returning()
     .get();
 
@@ -163,7 +163,7 @@ function seedRefundScenario(testDb: ReturnType<typeof createTestDb>) {
   testDb
     .insert(schema.videoWatchEvents)
     .values({
-      userId: learner.id,
+      userId: student.id,
       lessonId: lesson.id,
       eventType: "progress",
       positionSeconds: 300,
@@ -174,7 +174,7 @@ function seedRefundScenario(testDb: ReturnType<typeof createTestDb>) {
     .insert(schema.comments)
     .values({
       lessonId: lesson.id,
-      userId: learner.id,
+      userId: student.id,
       body: "Great lesson!",
     })
     .run();
@@ -182,7 +182,7 @@ function seedRefundScenario(testDb: ReturnType<typeof createTestDb>) {
   testDb
     .insert(schema.courseRatings)
     .values({
-      userId: learner.id,
+      userId: student.id,
       courseId: course.id,
       rating: 4,
     })
@@ -198,13 +198,13 @@ function seedRefundScenario(testDb: ReturnType<typeof createTestDb>) {
     .returning()
     .get();
 
-  return { admin, instructor, learner, course, lesson, quiz, purchase, enrollment, refundRequest };
+  return { admin, instructor, student, course, lesson, quiz, purchase, enrollment, refundRequest };
 }
 
 describe("refund-requests.server", () => {
   it("approving an Open Refund Request soft-revokes enrollment, deletes rating, and retains progress and comments", () => {
     const testDb = createTestDb();
-    const { admin, learner, course, lesson, quiz, enrollment, refundRequest } =
+    const { admin, student, course, lesson, quiz, enrollment, refundRequest } =
       seedRefundScenario(testDb);
     const now = new Date("2026-12-16T12:00:00.000Z");
 
@@ -235,7 +235,7 @@ describe("refund-requests.server", () => {
       .from(schema.courseRatings)
       .where(
         and(
-          eq(schema.courseRatings.userId, learner.id),
+          eq(schema.courseRatings.userId, student.id),
           eq(schema.courseRatings.courseId, course.id)
         )
       )
@@ -246,7 +246,7 @@ describe("refund-requests.server", () => {
       testDb
         .select()
         .from(schema.lessonProgress)
-        .where(eq(schema.lessonProgress.userId, learner.id))
+        .where(eq(schema.lessonProgress.userId, student.id))
         .all()
     ).toHaveLength(1);
     expect(
@@ -255,7 +255,7 @@ describe("refund-requests.server", () => {
         .from(schema.quizAttempts)
         .where(
           and(
-            eq(schema.quizAttempts.userId, learner.id),
+            eq(schema.quizAttempts.userId, student.id),
             eq(schema.quizAttempts.quizId, quiz.id)
           )
         )
@@ -273,7 +273,7 @@ describe("refund-requests.server", () => {
         .from(schema.videoWatchEvents)
         .where(
           and(
-            eq(schema.videoWatchEvents.userId, learner.id),
+            eq(schema.videoWatchEvents.userId, student.id),
             eq(schema.videoWatchEvents.lessonId, lesson.id)
           )
         )
@@ -283,14 +283,14 @@ describe("refund-requests.server", () => {
       testDb
         .select()
         .from(schema.comments)
-        .where(eq(schema.comments.userId, learner.id))
+        .where(eq(schema.comments.userId, student.id))
         .all()
     ).toHaveLength(1);
   });
 
   it("declining an Open Refund Request leaves enrollment active and rating intact", () => {
     const testDb = createTestDb();
-    const { admin, learner, course, enrollment, refundRequest } =
+    const { admin, student, course, enrollment, refundRequest } =
       seedRefundScenario(testDb);
     const now = new Date("2026-12-16T13:00:00.000Z");
 
@@ -320,7 +320,7 @@ describe("refund-requests.server", () => {
       .from(schema.courseRatings)
       .where(
         and(
-          eq(schema.courseRatings.userId, learner.id),
+          eq(schema.courseRatings.userId, student.id),
           eq(schema.courseRatings.courseId, course.id)
         )
       )
@@ -368,7 +368,7 @@ describe("refund-requests.server", () => {
 
   it("counts retained progress cumulatively when checking refund eligibility after re-purchase", () => {
     const testDb = createTestDb();
-    const { admin, learner, course, lesson, refundRequest } =
+    const { admin, student, course, lesson, refundRequest } =
       seedRefundScenario(testDb);
 
     // Add 3 more lessons (4 total) so 1 completed lesson is 25% (< 50%)
@@ -396,7 +396,7 @@ describe("refund-requests.server", () => {
     testDb
       .insert(schema.videoWatchEvents)
       .values({
-        userId: learner.id,
+        userId: student.id,
         lessonId: lesson.id,
         eventType: "progress",
         positionSeconds: 5400,
@@ -411,24 +411,24 @@ describe("refund-requests.server", () => {
     );
 
     // Not refundable while not actively enrolled / purchase already approved
-    expect(getRefundOffer(learner.id, course.id, firstApproval, testDb)).toBeNull();
+    expect(getRefundOffer(student.id, course.id, firstApproval, testDb)).toBeNull();
 
     // Re-purchase 20 days later (fresh 14-day window) and re-enroll
     const rePurchaseDate = new Date("2027-01-05T10:00:00.000Z");
     testDb
       .insert(schema.purchases)
       .values({
-        userId: learner.id,
+        userId: student.id,
         courseId: course.id,
         amountPaid: 7900,
         createdAt: rePurchaseDate.toISOString(),
       })
       .run();
-    enrollLearner(learner.id, course.id, testDb);
+    enrollStudent(student.id, course.id, testDb);
 
     // Cumulative: 25% completed, 1h30m watched -> still Refundable with fresh window
     const offer = getRefundOffer(
-      learner.id,
+      student.id,
       course.id,
       new Date("2027-01-08T10:00:00.000Z"),
       testDb
@@ -442,7 +442,7 @@ describe("refund-requests.server", () => {
     testDb
       .insert(schema.videoWatchEvents)
       .values({
-        userId: learner.id,
+        userId: student.id,
         lessonId: lesson2.id,
         eventType: "progress",
         positionSeconds: 2700,
@@ -451,7 +451,7 @@ describe("refund-requests.server", () => {
 
     expect(
       getRefundOffer(
-        learner.id,
+        student.id,
         course.id,
         new Date("2027-01-08T10:00:00.000Z"),
         testDb

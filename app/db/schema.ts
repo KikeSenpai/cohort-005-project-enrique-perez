@@ -241,7 +241,7 @@ export const refundRequests = sqliteTable(
       .notNull()
       .$type<RefundRequestStatus>()
       .default(RefundRequestStatus.Open),
-    // The Learner's own words, in the box on the course page.
+    // The Student's own words, in the box on the course page.
     reason: text("reason").notNull(),
     // Null until someone approves — a declined Refund Request leads to no Refund.
     amountRefunded: integer("amount_refunded"),

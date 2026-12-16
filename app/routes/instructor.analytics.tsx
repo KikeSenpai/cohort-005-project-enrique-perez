@@ -174,7 +174,7 @@ type QuizPassRate = {
   moduleTitle: string;
   lessonTitle: string;
   passingScorePercent: number;
-  learnerCount: number;
+  studentCount: number;
   passedCount: number;
   passRatePercent: number | null;
   averageBestScorePercent: number | null;
@@ -1324,7 +1324,7 @@ function QuizPassRates({ quizzes }: { quizzes: QuizPassRate[] }) {
             ) : (
               <>
                 <td className="py-3 text-right tabular-nums">
-                  {quiz.learnerCount}
+                  {quiz.studentCount}
                 </td>
                 <td className="py-3 text-right tabular-nums">
                   {quiz.passedCount}
@@ -1585,7 +1585,7 @@ export default function InstructorAnalytics({
               <StatCard
                 label="Enrolled students"
                 value={audience.studentCount}
-                hint={`Learners with access, seats included.${
+                hint={`Students with access, seats included.${
                   audience.revenuePerStudentCents === null
                     ? ""
                     : ` ${formatMoney(

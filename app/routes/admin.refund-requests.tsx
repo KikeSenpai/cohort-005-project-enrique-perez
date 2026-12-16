@@ -55,7 +55,7 @@ async function requireAdmin(request: Request) {
 export function meta() {
   return [
     { title: "Refund Requests — Cadence" },
-    { name: "description", content: "Review and resolve learner refund requests" },
+    { name: "description", content: "Review and resolve student refund requests" },
   ];
 }
 
@@ -145,9 +145,9 @@ function OpenRefundRequestCard({
     <div className="flex flex-col justify-between gap-4 border-b border-border p-4 last:border-0 md:flex-row md:items-start">
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium">{request.learnerName}</span>
+          <span className="font-medium">{request.studentName}</span>
           <span className="text-sm text-muted-foreground">
-            ({request.learnerEmail})
+            ({request.studentEmail})
           </span>
           <StatusBadge status={request.status} />
         </div>
@@ -219,7 +219,7 @@ export default function AdminRefundRequests({
     if (fetcher.state === "idle" && fetcher.data?.ok) {
       toast.success(
         fetcher.data.decision === "approved"
-          ? "Refund Request approved. Learner access has ended."
+          ? "Refund Request approved. Student access has ended."
           : "Refund Request declined."
       );
     }
@@ -255,7 +255,7 @@ export default function AdminRefundRequests({
       <div className="mb-8">
         <h1 className="text-3xl font-bold">Refund Requests</h1>
         <p className="mt-1 text-muted-foreground">
-          Review Open Refund Requests from Learners. Approving ends course
+          Review Open Refund Requests from Students. Approving ends course
           access immediately and retains learning progress.
         </p>
       </div>
@@ -306,7 +306,7 @@ export default function AdminRefundRequests({
                 <thead>
                   <tr className="border-b border-border bg-muted/50">
                     <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                      Learner
+                      Student
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-muted-foreground">
                       Course
@@ -333,10 +333,10 @@ export default function AdminRefundRequests({
                     >
                       <td className="px-4 py-3">
                         <div className="text-sm font-medium">
-                          {request.learnerName}
+                          {request.studentName}
                         </div>
                         <div className="text-xs text-muted-foreground">
-                          {request.learnerEmail}
+                          {request.studentEmail}
                         </div>
                       </td>
                       <td className="px-4 py-3 text-sm">
