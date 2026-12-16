@@ -8,7 +8,7 @@ Cadence is a course platform: instructors publish courses and learners buy and t
 
 **Learner**:
 A person who buys and takes courses.
-_Avoid_: Student
+_Avoid_: Student, Customer
 
 ### Purchases
 
